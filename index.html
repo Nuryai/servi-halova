@@ -180,7 +180,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 </aside>
 
 <section class="artist" id="artist" aria-hidden="true">
-  <div class="ph"><img src="img/hudozhnica.jpg" alt="Servi Halova в мастерской у холста"></div>
+  <div class="ph"><img data-src="img/hudozhnica.jpg" alt="Servi Halova в мастерской у холста"></div>
   <div class="tx" id="aBody"></div>
   <button class="pill x" id="aClose" data-t="toHall"></button>
 </section>
@@ -199,7 +199,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 <script type="module">
 import { WORKS, ARTIST } from "./js/works.js";
-import { createZal } from "./js/kino.js?v=45";
+import { createZal } from "./js/kino.js?v=46";
 import { createZvuk } from "./js/zvuk.js?v=42";
 const zvuk = createZvuk(document.getElementById("sndBtn"));
 
@@ -230,7 +230,7 @@ addEventListener("pointermove", e => { const tip = $("#tip"); tip.style.left = e
 
 // полоска зала
 const strip = $("#strip");
-WORKS.forEach(w => { const b = document.createElement("button"); b.dataset.id = w.id; b.innerHTML = `<img src="${w.img}" alt="">`; b.onclick = () => zal.focusId(w.id); strip.append(b); });
+WORKS.forEach(w => { const b = document.createElement("button"); b.dataset.id = w.id; b.innerHTML = `<img src="img/mini/${w.id}.jpg" alt="" width="70" height="70">`; b.onclick = () => zal.focusId(w.id); strip.append(b); });
 const cb = document.createElement("button"); cb.className = "comb"; cb.dataset.id = "comb"; cb.textContent = "3D"; cb.onclick = () => zal.focusId("comb"); strip.append(cb);
 function markStrip() { strip.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.id === (isComb ? "comb" : current?.id))); }
 
@@ -276,7 +276,8 @@ $("#pFlip").onclick = () => zal.flip();
 addEventListener("keydown", e => { if (e.key === "Escape") { if ($("#modal").classList.contains("open")) $("#modal").classList.remove("open"); else if ($("#artist").classList.contains("open")) closeArtist(); else if (current || isComb) closePanel(); } });
 
 // художница
-function renderArtist() {
+function renderArtist(){ const im = $("#artist .ph img"); if (!im.src && im.dataset.src) im.src = im.dataset.src; renderArtist0(); }
+function renderArtist0() {
   const a = ARTIST;
   $("#aBody").innerHTML = `<div class="kicker" style="color:var(--gold)">${t("artistK")} · ${loc(a.city)}</div><h2>${a.name}</h2><div class="motto">${loc(a.motto)}</div>
   <div class="kicker" style="color:var(--gold);margin-bottom:6px">${t("facts")}</div><ul>${loc(a.facts).map(f => `<li>${f}</li>`).join("")}</ul>

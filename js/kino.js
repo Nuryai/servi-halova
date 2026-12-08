@@ -3,9 +3,7 @@
 // Колесо / свайп / перетаскивание — к следующей или прошлой картине; колесо во время полёта продлевает полёт.
 // У картины — «живая картина»: шейдер поверх того же кадра видео (моргание, вода, свечение камня, блёстки).
 // Гребень у витрины можно крутить живым 3D.
-import * as THREE from "three";
-import { RoomEnvironment } from "../lib/environments/RoomEnvironment.js";
-import { GLTFLoader } from "../lib/loaders/GLTFLoader.js";
+// three.js (2 МБ) грузится только у витрины с гребнем; оживление картин — свой маленький WebGL.
 
 const FPS = 30;
 // телефон стоя: своё лёгкое видео — середина кадра 608×1080 (то, что и так видно), 540×960
@@ -88,43 +86,68 @@ export function createZal(canvas, works, hooks) {
   const workOf = s => works.find(w => w.id === s?.id);
   const showRev = on => rev.classList.toggle("on", on);
 
-  // ---------- рендер: гребень и живые картины ----------
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !TEL, alpha: true, powerPreference: "high-performance" });
+  // ---------- холст: свой WebGL для живых картин; three.js подключается к нему же только для гребня ----------
   const DPR = Math.min(devicePixelRatio, TEL ? 1.25 : 1.5);
-  renderer.setPixelRatio(DPR); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.setClearColor(0x000000, 0);
-  renderer.autoClear = false;
-  const scene = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 10); cam.position.set(0, 0, 1.2);
-  const spin = new THREE.Group(); scene.add(spin);
-  let combReady = false;
-  function ensureComb() {   // модель и отражения гребня — только когда до него дошли (на телефоне это много памяти)
+  const gl = canvas.getContext("webgl2", { alpha: true, antialias: !TEL, premultipliedAlpha: true, powerPreference: "high-performance" });
+  let renderer = null, THREE = null, scene, cam, spin, combReady = false;
+  let combOn = 0, combTo = 0; const rot = { x: 0, y: 0 };
+  async function ensureComb() {   // гребень: three.js, отражения и модель — только когда до него дошли
     if (combReady) return; combReady = true;
-    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.5;
+    THREE = await import("three");
+    const [{ RoomEnvironment }, { GLTFLoader }] = await Promise.all([import("../lib/environments/RoomEnvironment.js"), import("../lib/loaders/GLTFLoader.js")]);
+    const r = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true });
+    r.setPixelRatio(DPR); r.outputColorSpace = THREE.SRGBColorSpace; r.autoClear = false; r.setSize(innerWidth, innerHeight, false);
+    scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(30, (innerWidth - off.right) / (innerHeight - off.bottom), 0.01, 10); cam.position.set(0, 0, 1.2);
+    spin = new THREE.Group(); scene.add(spin);
+    scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
+    const sl = new THREE.SpotLight(0xcfe0ff, 6, 5, 0.5, 0.6, 1); sl.position.set(0.3, 1.6, 0.6); scene.add(sl);
+    const pl = new THREE.PointLight(0xffb070, 1.2, 3); pl.position.set(-0.6, -0.2, 0.7); scene.add(pl);
+    r.resetState(); renderer = r;
     new GLTFLoader().load("models/greben.glb", g => {
-    const m = g.scene; const box = new THREE.Box3().setFromObject(m); const s = 0.36 / Math.max(...box.getSize(new THREE.Vector3()).toArray());
-    m.scale.setScalar(s); m.position.sub(box.getCenter(new THREE.Vector3()).multiplyScalar(s));
-    m.traverse(o => { if (!o.isMesh) return; if (o.material.metalness > 0.5) o.material.envMapIntensity = 2.2;
-      else o.material = new THREE.MeshPhysicalMaterial({ color: 0xd0123a, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0x3a0010, envMapIntensity: 1.6 }); });
-    spin.add(m);
+      const m = g.scene; const box = new THREE.Box3().setFromObject(m); const s = 0.36 / Math.max(...box.getSize(new THREE.Vector3()).toArray());
+      m.scale.setScalar(s); m.position.sub(box.getCenter(new THREE.Vector3()).multiplyScalar(s));
+      m.traverse(o => { if (!o.isMesh) return; if (o.material.metalness > 0.5) o.material.envMapIntensity = 2.2;
+        else o.material = new THREE.MeshPhysicalMaterial({ color: 0xd0123a, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0x3a0010, envMapIntensity: 1.6 }); });
+      spin.add(m);
     });
   }
-  const sl = new THREE.SpotLight(0xcfe0ff, 6, 5, 0.5, 0.6, 1); sl.position.set(0.3, 1.6, 0.6); scene.add(sl);
-  const pl = new THREE.PointLight(0xffb070, 1.2, 3); pl.position.set(-0.6, -0.2, 0.7); scene.add(pl);
-  let combOn = 0, combTo = 0; const rot = { x: 0, y: 0 };
 
   // живая картина: четырёхугольник картины, внутри — тот же кадр видео с эффектами
-  const vtex = new THREE.VideoTexture(fwd); vtex.generateMipmaps = false; vtex.colorSpace = THREE.NoColorSpace; vtex.minFilter = vtex.magFilter = THREE.LinearFilter;
-  const U = { uV: { value: vtex }, uFrame: { value: new THREE.Vector4() }, uRes: { value: new THREE.Vector2() }, uDpr: { value: DPR }, uT: { value: 0 }, uAmt: { value: 0 },
-    uAsp: { value: 1 }, uBlinkEvery: { value: 4 }, uWater: { value: 0 }, uBeam: { value: 0 }, uQS: { value: new THREE.Vector2() }, uForce: { value: 0 },
-    uEye: { value: new THREE.Vector4() }, uEye2: { value: new THREE.Vector4() }, uGlow: { value: new THREE.Vector4() }, uSpark: { value: new THREE.Vector4() }, uGlowC: { value: new THREE.Vector3() } };
-  const lgeo = new THREE.BufferGeometry();
-  lgeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(12), 3));
-  lgeo.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
-  lgeo.setIndex([0, 3, 1, 1, 3, 2]);
-  const lmesh = new THREE.Mesh(lgeo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS, depthTest: false, toneMapped: false }));
-  lmesh.frustumCulled = false;
-  const lscene = new THREE.Scene(); lscene.add(lmesh); const lcam = new THREE.Camera();
+  class Vec { constructor(n) { this.a = new Array(n).fill(0); } set(...v) { this.a = v; return this; } fromArray(v) { this.a = [...v]; return this; } }
+  const U = { uFrame: { value: new Vec(4) }, uRes: { value: new Vec(2) }, uDpr: { value: DPR }, uT: { value: 0 }, uAmt: { value: 0 },
+    uAsp: { value: 1 }, uBlinkEvery: { value: 4 }, uWater: { value: 0 }, uBeam: { value: 0 }, uQS: { value: new Vec(2) }, uForce: { value: 0 },
+    uEye: { value: new Vec(4) }, uEye2: { value: new Vec(4) }, uGlow: { value: new Vec(4) }, uSpark: { value: new Vec(4) }, uGlowC: { value: new Vec(3) } };
+  const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, "attribute vec2 aPos; attribute vec2 aUv; varying vec2 vP; void main(){ vP = aUv; gl_Position = vec4(aPos, 0., 1.); }"));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, "precision highp float;\n" + FS));
+  gl.linkProgram(prog);
+  const loc = {}; for (const k of [...Object.keys(U), "uV"]) loc[k] = gl.getUniformLocation(prog, k);
+  const aPos = gl.getAttribLocation(prog, "aPos"), aUv = gl.getAttribLocation(prog, "aUv");
+  const posBuf = gl.createBuffer(), uvBuf = gl.createBuffer(), idxBuf = gl.createBuffer(), quadPos = new Float32Array(8);
+  gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([0, 3, 1, 1, 3, 2]), gl.STATIC_DRAW);
+  const tex = gl.createTexture();
+  function uploadFrame() {   // кадр стоит — кладём его в видеокарту один раз
+    if (fwd.readyState < 2) return;
+    gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fwd);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  }
+  function drawLive() {
+    gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.bufferData(gl.ARRAY_BUFFER, quadPos, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf); gl.enableVertexAttribArray(aUv); gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc.uV, 0);
+    for (const k in U) { const v = U[k].value, l = loc[k]; if (!l) continue;
+      if (typeof v === "number") gl.uniform1f(l, v); else gl["uniform" + v.a.length + "fv"](l, v.a); }
+    gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
+  }
   let live = null, liveTo = 0, liveAmt = 0;
   if (location.search.includes("dbg")) window.__U = U;   // проверка эффектов
   function frameRect() {   // где кадр 1920×1080 на экране (object-fit: cover)
@@ -133,16 +156,15 @@ export function createZal(canvas, works, hooks) {
   }
   function placeLive() {
     if (!live) return;
-    const r = frameRect(), W = innerWidth, H = innerHeight, q = live.quad, pos = lgeo.attributes.position;
-    q.forEach(([x, y], i) => pos.setXYZ(i, (r.l + qx(x) * r.w) / W * 2 - 1, 1 - (r.t + y * r.h) / H * 2, 0));
-    pos.needsUpdate = true;
+    const r = frameRect(), W = innerWidth, H = innerHeight, q = live.quad;
+    q.forEach(([x, y], i) => { quadPos[i * 2] = (r.l + qx(x) * r.w) / W * 2 - 1; quadPos[i * 2 + 1] = 1 - (r.t + y * r.h) / H * 2; });
     U.uFrame.value.set(r.l, r.t, r.w, r.h); U.uRes.value.set(W, H);
     const qw = qx(q[1][0]) - qx(q[0][0]), qh = q[3][1] - q[0][1];
     U.uQS.value.set(qw, qh); U.uAsp.value = (qw * FW) / (qh * FH);
   }
   function startLive(s) {
     const z = ZHIVO[s?.id]; if (!z || !s.quad) return;
-    live = s; placeLive();
+    live = s; placeLive(); uploadFrame(); setTimeout(() => { if (live === s) uploadFrame(); }, 150);
     U.uEye.value.fromArray(z.eye || [0, 0, 0, 0]); U.uEye2.value.fromArray(z.eye2 || [0, 0, 0, 0]); U.uBlinkEvery.value = z.blinkEvery || 4;
     U.uGlow.value.fromArray([...(z.glow || [0, 0, 0]), 0]); U.uGlowC.value.fromArray(z.glowC || [0, 0, 0]);
     U.uWater.value = z.water || 0; U.uBeam.value = z.beam || 0; U.uSpark.value.fromArray(z.spark || [0, 0, 0, 0]);
@@ -242,7 +264,8 @@ export function createZal(canvas, works, hooks) {
     const w = innerWidth, h = innerHeight;
     for (const v of [fwd, rev]) { v.style.width = (w - off.right) + "px"; v.style.height = (h - off.bottom) + "px"; }
     kadr.style.right = off.right + "px"; kadr.style.bottom = off.bottom + "px";
-    renderer.setSize(w, h, false); cam.aspect = (w - off.right) / (h - off.bottom); cam.updateProjectionMatrix();
+    if (renderer) { renderer.setSize(w, h, false); cam.aspect = (w - off.right) / (h - off.bottom); cam.updateProjectionMatrix(); }
+    else { canvas.width = Math.round(w * DPR); canvas.height = Math.round(h * DPR); }
     placeLive(); dirty = true;
   }
   let dirty = true;
@@ -288,11 +311,11 @@ export function createZal(canvas, works, hooks) {
   }
 
   // ---------- кадр ----------
-  const clock = new THREE.Clock();
+  const t0 = performance.now();
   const look = { x: 0, y: 0 }, lk = { x: 0, y: 0 }; let zk = 0, zo = "50% 50%";
   const ease = k => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-  renderer.setAnimationLoop(() => {
-    const t = clock.getElapsedTime();
+  const frame = () => { requestAnimationFrame(frame);
+    const t = (performance.now() - t0) / 1000;
     checkFly();
     // лёгкий параллакс у картины: «смотришь» мышкой
     const still = !fly && !busy && !focus;
@@ -309,19 +332,18 @@ export function createZal(canvas, works, hooks) {
     liveAmt += (liveTo - liveAmt) * 0.1;
     if (Math.abs(combTo - combOn) > 0.002 || combOn > 0.002) dim.style.opacity = (combOn * 0.62).toFixed(3);
     const need = combOn > 0.01 || (live && liveAmt > 0.002);
-    if (!need) { if (dirty) { renderer.clear(); dirty = false; } return; }
-    dirty = true; renderer.clear();
-    if (live) {
-      U.uT.value = t; U.uAmt.value = liveAmt;
-      renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.render(lscene, lcam);
-    }
-    if (combOn > 0.01) {
+    const clear = () => { gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
+    if (!need) { if (dirty) { clear(); dirty = false; } return; }
+    dirty = true; clear();
+    if (live) { U.uT.value = t; U.uAmt.value = liveAmt; drawLive(); }
+    if (combOn > 0.01 && renderer) {
       spin.rotation.y = t * 0.5 + rot.y; spin.rotation.x = rot.x * 0.6; spin.position.y = Math.sin(t * 0.8) * 0.006;
       cam.position.z = 1.2 + (1 - combOn) * 2.5;
       const vw = innerWidth - off.right, vh = innerHeight - off.bottom;
-      renderer.setViewport(0, off.bottom, vw, vh); renderer.render(scene, cam); renderer.setViewport(0, 0, innerWidth, innerHeight);
+      renderer.resetState(); renderer.setViewport(0, off.bottom, vw, vh); renderer.render(scene, cam); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.resetState();
     }
-  });
+  };
+  requestAnimationFrame(frame);
 
   return {
     intro() { entered = true; here = 0; busy = true; goFrame(stops[0].frame, () => arrive(0)); },
