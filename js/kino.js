@@ -272,8 +272,8 @@ export function createZal(canvas, works, hooks) {
   addEventListener("resize", resize); resize();
 
   // ---------- загрузка ----------
-  // телефон: лёгкое видео целиком в память (1,7 МБ) — потом ни одной подгрузки и подвисания;
-  // ПК: видео идёт потоком, старт сразу. Обратное видео грузится следом, в фоне.
+  // Видео лёгкое (ПК 2 МБ, телефон 1 МБ) и скачивается целиком до входа: интернет в ТМ ~1 Мбит/с,
+  // поток не успевает — отсюда были лаги. После загрузки — ни одной подгрузки. Обратное видео — следом, в фоне.
   async function blob(url, onp) {
     const r = await fetch(url); const total = +r.headers.get("content-length") || 0;
     const rd = r.body.getReader(), parts = []; let got = 0;
@@ -282,17 +282,11 @@ export function createZal(canvas, works, hooks) {
   }
   (async () => {
     stops = (await (await fetch("kino/stops.json")).json()).stops;
-    const small = !TEL && (innerWidth < 820 || innerHeight < 500);
-    const name = TEL ? "tel" : small ? "720" : "";
-    const url = n => `kino/${n}${name ? "-" + name : ""}.mp4`;
-    if (TEL) fwd.src = await blob(url("kino"), p => hooks.progress?.(p));
-    else {
-      fwd.src = url("kino");
-      fwd.addEventListener("progress", () => { if (fwd.duration && fwd.buffered.length) hooks.progress?.(fwd.buffered.end(fwd.buffered.length - 1) / fwd.duration); });
-    }
+    const url = n => `kino/${n}${TEL ? "-tel" : ""}.mp4`;
+    fwd.src = await blob(url("kino"), p => hooks.progress?.(p));
     await new Promise(res => fwd.readyState >= 3 ? res() : fwd.addEventListener("canplay", res, { once: true }));
     fwd.currentTime = 0; hooks.loaded?.();
-    rev.src = TEL ? await blob(url("kino-rev")) : url("kino-rev");
+    rev.src = await blob(url("kino-rev"));
     await new Promise(res => rev.readyState >= 2 ? res() : rev.addEventListener("loadeddata", res, { once: true }));
     RD = rev.duration - 2 / FPS;   // = (кадров − 1) / FPS; у обратного файла в конце один лишний кадр
     revReady = true; revWait.splice(0).forEach(f => f());
