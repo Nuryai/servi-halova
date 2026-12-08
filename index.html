@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Servi Halova — зал «Тюнлюк» · концепт</title>
+<meta name="description" content="Концепт 3D-галереи художницы Servi Halova (Ашхабад): картины маслом, их истории и покупка.">
+<style>
+@font-face{font-family:Lora;src:url(fonts/Lora-Regular.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Lora;font-style:italic;src:url(fonts/Lora-Italic.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Manrope;src:url(fonts/Manrope-cyr.woff2) format("woff2");unicode-range:U+0400-04FF;font-display:swap}
+@font-face{font-family:Manrope;src:url(fonts/Manrope-lat.woff2) format("woff2");unicode-range:U+0000-00FF;font-display:swap}
+@font-face{font-family:Manrope;src:url(fonts/Manrope-ext.woff2) format("woff2");unicode-range:U+0100-024F;font-display:swap}
+@font-face{font-family:Caveat;src:url(fonts/Caveat-600-cyrillic.woff2) format("woff2");unicode-range:U+0400-04FF}
+@font-face{font-family:Caveat;src:url(fonts/Caveat-600-latin.woff2) format("woff2");unicode-range:U+0000-00FF}
+:root{--wine:#5E2A35;--wine2:#2A1F25;--gold:#E2AB2A;--ivory:#EFE6D8;--ink:#1d1418;--muted:#9A8F88;--clay:#C9B8A3;--lapis:#2F5FA8;--night:#141012}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#141012;color:var(--ivory);font:16px/1.55 Manrope,system-ui,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='22' viewBox='0 0 34 22'><path d='M2 11 Q17 -3 32 11 Q17 25 2 11Z' fill='rgba(20,16,18,.55)' stroke='%23E2AB2A' stroke-width='1.6'/><circle cx='17' cy='11' r='4.2' fill='%23E2AB2A'/><circle cx='17' cy='11' r='1.6' fill='%23141012'/></svg>") 17 11,grab!important}
+#c.look{cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='22' viewBox='0 0 34 22'><path d='M2 11 Q17 -3 32 11 Q17 25 2 11Z' fill='rgba(20,16,18,.55)' stroke='%23E2AB2A' stroke-width='1.6'/><circle cx='17' cy='11' r='6.5' fill='%23E2AB2A'/><circle cx='17' cy='11' r='3.2' fill='%23141012'/></svg>") 17 11,pointer!important}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.serif{font-family:Lora,Georgia,serif}
+/* верх */
+.top{position:fixed;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;padding:18px 24px;pointer-events:none;z-index:5;background:linear-gradient(#141012cc,#14101200)}
+.top>*{pointer-events:auto}
+.brand b{display:block;font:400 26px/1 Lora,serif;letter-spacing:.02em}
+.brand span{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.badge{display:inline-block;margin-left:10px;padding:2px 8px;border:1px solid #cfa76266;border-radius:20px;font-size:11px;letter-spacing:.08em;color:var(--gold);vertical-align:3px}
+.tr{display:flex;gap:10px;align-items:center}
+.pill{padding:9px 16px;border:1px solid #f1e7d633;border-radius:30px;background:#1d1519aa;backdrop-filter:blur(8px);font-size:14px}
+.pill:hover{border-color:var(--gold)}
+.langs{display:flex;border:1px solid #f1e7d633;border-radius:30px;overflow:hidden;background:#1d1519aa}
+.langs button{padding:9px 12px;font-size:13px;color:var(--muted)}
+.langs button.on{color:var(--ink);background:var(--gold)}
+/* низ: зал */
+.strip{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:10px;z-index:5;padding:8px;border-radius:16px;background:#1d1519b3;backdrop-filter:blur(10px);border:1px solid #f1e7d61f;transition:opacity .4s,transform .4s}
+.strip button{width:64px;height:64px;border-radius:10px;overflow:hidden;border:2px solid transparent;position:relative;background:#000}
+.strip button img{width:100%;height:100%;object-fit:cover;display:block;opacity:.85}
+.strip button.on,.strip button:hover{border-color:var(--gold)}
+.strip button.on img,.strip button:hover img{opacity:1}
+.strip .comb{display:grid;place-items:center;background:radial-gradient(#2F5FA8,#141012);font:600 22px Caveat;color:var(--gold)}
+.focused .hint{opacity:0!important}
+.focused .strip{opacity:0;pointer-events:none;transform:translate(-50%,20px)}
+.hint{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);font-size:13px;color:var(--muted);z-index:4;white-space:nowrap;transition:opacity .5s;text-shadow:0 1px 4px #000}
+.tip{position:fixed;z-index:6;pointer-events:none;padding:8px 12px;border-radius:8px;background:#f1e7d6;color:var(--ink);font:italic 15px Lora;opacity:0;transition:opacity .2s;transform:translate(14px,14px)}
+.tour{border-color:#E2AB2A88;color:var(--gold)}
+.tour.on{background:var(--gold);color:var(--ink)}
+.cap{position:fixed;left:50%;bottom:30px;transform:translate(-50%,20px);z-index:6;width:min(620px,92vw);text-align:center;opacity:0;pointer-events:none;transition:.6s}
+.cap.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.cap .ck{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold)}
+.cap .ct{font:400 clamp(26px,3.4vw,40px)/1.15 Lora;margin:6px 0 8px;text-shadow:0 2px 18px #000}
+.cap .cq{font:italic 17px/1.5 Lora;color:#d8cdbd;margin-bottom:14px;text-shadow:0 1px 10px #000}
+.touring .strip,.touring .hint{opacity:0;pointer-events:none}
+/* паспорт картины */
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);z-index:7;background:linear-gradient(#efe6d8,#ddd0bd);color:var(--ink);box-shadow:-20px 0 60px #0008;transform:translateX(104%);transition:transform .7s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
+.panel.open{transform:none}
+.panel .scroll{overflow:auto;padding:30px 34px 120px;flex:1}
+.panel .close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:#20140f10;font-size:20px;z-index:2}
+.kicker{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#8c6a48}
+.panel h2{font:400 34px/1.15 Lora,serif;margin:8px 0 4px}
+.note{font:italic 14px Lora;color:#7d6450}
+.meta{margin:18px 0;border-top:1px solid #20140f22}
+.meta div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #20140f22;font-size:14px}
+.meta div span:first-child{color:#7d6450}
+.meta div span:last-child{text-align:right}
+.quote{font:italic 19px/1.5 Lora;margin:22px 0;padding-left:16px;border-left:3px solid var(--gold)}
+.story h3{font:600 12px Manrope;letter-spacing:.2em;text-transform:uppercase;color:#8c6a48;margin:26px 0 10px}
+.story p{font:17px/1.7 Lora,serif;margin:0 0 14px;color:#2c1d15}
+.whose{font-size:12px;color:#8c6a48;margin-top:6px}
+.actions{position:absolute;left:0;right:0;bottom:0;padding:14px 34px 20px;display:flex;gap:10px;background:linear-gradient(#ece0ca00,#ece0ca 30%)}
+.btn{flex:1;padding:14px 16px;border-radius:40px;font-weight:600;font-size:15px;text-align:center}
+.btn.gold{background:var(--gold);color:var(--ink)}
+.btn.gold:hover{background:#f0bd45}
+.btn.line{border:1.5px solid #20140f55}
+/* художница */
+.artist{position:fixed;inset:0;z-index:8;display:grid;grid-template-columns:minmax(280px,38%) 1fr;background:#141012ee;backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .6s}
+.artist.open{opacity:1;pointer-events:auto}
+.artist .ph{position:relative;overflow:hidden;perspective:900px}
+.artist .ph img{transition:transform .25s ease-out;transform:scale(1.08)}
+.artist .ph img{width:100%;height:100%;object-fit:cover;filter:sepia(.15) contrast(1.05)}
+.artist .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#14101200 60%,#141012)}
+.artist .tx{overflow:auto;padding:70px 60px 60px 40px;max-width:760px}
+.artist h2{font:400 clamp(40px,5vw,64px)/1 Lora;margin:10px 0 18px}
+.artist .motto{font:italic 22px/1.5 Lora;color:var(--gold);margin-bottom:28px}
+.artist ul{list-style:none;padding:0;margin:0 0 30px}
+.artist li{font-size:17px;line-height:1.7;padding:10px 0 10px 26px;position:relative;border-bottom:1px solid #f1e7d614}
+.artist li::before{content:"◆";position:absolute;left:0;top:11px;color:var(--gold);font-size:11px}
+.artist blockquote{font:italic 20px/1.6 Lora;margin:0 0 18px;padding-left:18px;border-left:2px solid var(--gold);color:#efe2cf}
+.artist .x{position:fixed;top:18px;right:24px;z-index:2}
+.artist .src{font-size:12px;color:var(--muted);margin-top:24px}
+/* покупка */
+.modal{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#0008;opacity:0;pointer-events:none;transition:opacity .3s}
+.modal.open{opacity:1;pointer-events:auto}
+.card{width:min(460px,92vw);background:var(--ivory);color:var(--ink);border-radius:18px;padding:28px}
+.card h3{font:400 26px Lora;margin-bottom:6px}
+.card p{font-size:14px;color:#6d5646;margin-bottom:16px}
+.card label{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#8c6a48;margin:12px 0 6px}
+.card input,.card textarea{width:100%;padding:12px 14px;border-radius:10px;border:1px solid #20140f33;background:#fff;font:15px Manrope}
+.card textarea{height:80px;resize:none}
+.card .row{display:flex;gap:10px;margin-top:18px}
+.ok{display:none;font-size:14px;background:#e3d5bb;padding:12px;border-radius:10px;margin-top:12px}
+/* вход */
+.intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 60%,#2A1F25,#141012 70%);transition:opacity 1.2s}
+.intro.gone{opacity:0;pointer-events:none}
+.intro .k{font-size:12px;letter-spacing:.4em;text-transform:uppercase;color:var(--gold)}
+.intro h1{font:400 clamp(48px,9vw,120px)/1 Lora;margin:16px 0 10px;letter-spacing:.01em}
+.intro p{font:italic clamp(17px,2vw,22px) Lora;color:#d9c7ad;max-width:640px;margin:0 auto 34px;padding:0 20px}
+.intro .enter{padding:16px 34px;border:1px solid var(--gold);border-radius:40px;color:var(--gold);letter-spacing:.12em;text-transform:uppercase;font-size:13px;transition:.3s}
+.intro .enter:hover,.intro .enter.ready{background:var(--gold);color:var(--ink)}
+.bar{width:220px;height:1px;background:#f1e7d622;margin:26px auto 0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+.intro .eye{width:90px;height:44px;margin:0 auto 10px;border:2px solid var(--gold);border-radius:50% / 100% 100% 100% 100%;position:relative;opacity:.9}
+.intro .eye::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;border-radius:50%;background:var(--gold);animation:look 4s ease-in-out infinite}
+@keyframes look{0%,100%{transform:translateX(-14px)}50%{transform:translateX(14px)}}
+@media (max-width:760px){
+  .top{padding:12px 14px}.brand b{font-size:21px}.brand span{font-size:10px;letter-spacing:.14em;white-space:nowrap}.badge{display:none}
+  .pill{padding:8px 12px;font-size:13px}.langs button{padding:8px 9px}
+  .strip{bottom:10px;gap:6px;padding:6px;max-width:96vw}.strip button{width:50px;height:50px}
+  .hint{bottom:78px;font-size:12px}
+  .panel{top:auto;width:100%;height:56svh;border-radius:20px 20px 0 0;transform:translateY(104%)}
+  .panel .scroll{padding:24px 22px 110px}.panel h2{font-size:27px}.actions{padding:12px 22px 16px}
+  .artist{grid-template-columns:1fr;grid-template-rows:38svh 1fr}
+  .artist .ph::after{background:linear-gradient(#14101200 50%,#141012)}
+  .artist .tx{padding:6px 22px 50px}.artist .motto{font-size:19px}.artist li{font-size:16px}
+}
+
+#kadr{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .9s ease;background:#0b0809;overflow:hidden}
+#kadr.on{opacity:1}
+#kadr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.0);transition:opacity .8s ease}
+#kadr.on img:first-child{animation:kb 22s ease-out forwards}
+@keyframes kb{from{transform:scale(1.0)}to{transform:scale(1.09)}}
+#kadr .clean{object-fit:contain;padding:6vh 6vw;box-sizing:border-box;opacity:0;background:#0b0809}
+#kadr.clean .clean{opacity:1}
+
+#kino,#kino-rev{position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:cover;z-index:0;background:#0b0809;will-change:transform}
+#kino-rev{opacity:0;pointer-events:none}#kino-rev.on{opacity:1}
+#c{will-change:transform}
+#c{background:transparent!important;z-index:1}
+.cap{bottom:118px!important}
+@media (min-width:761px){.cap{left:44px;transform:translate(0,20px);width:min(380px,34vw);text-align:left;padding:18px 20px;border-radius:14px;background:linear-gradient(90deg,#0b0809cc,#0b080900)}.cap.on{transform:translate(0,0)}}
+@media (max-width:760px){.hint{white-space:normal;width:88vw;text-align:center;bottom:84px}.cap{bottom:96px!important}.cap .cq{font-size:14px}}
+.snd{display:grid;place-items:center;padding:8px 11px}.snd .x{display:none}.snd.off .x{display:block}.snd.off .w{display:none}.snd.off{opacity:.6}
+@media (max-width:760px){.snd{position:fixed;top:64px;right:14px;padding:7px 9px}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body>
+<script>if(location.protocol==="file:")document.addEventListener("DOMContentLoaded",()=>{document.body.innerHTML='<div style="position:fixed;inset:0;display:grid;place-items:center;background:#1a0a0c;color:#f3e6d0;font:18px/1.6 system-ui;text-align:center;padding:24px"><div>3D-зал не запускается двойным кликом по файлу — браузер это запрещает.<br><br>Откройте <b>«Открыть галерею.bat»</b> в этой же папке.<br><span style="opacity:.6">Он сам запустит сайт на http://localhost:8808</span></div></div>'});</script>
+<canvas id="c" aria-label="3D-зал галереи"></canvas>
+
+<div class="intro" id="intro">
+  <div>
+    <div class="eye" aria-hidden="true"></div>
+    <div class="k" data-t="introK"></div>
+    <h1>Servi Halova</h1>
+    <p data-t="introP"></p>
+    <button class="enter" id="enter" data-t="enter"></button>
+    <div class="bar"><i id="bar"></i></div>
+  </div>
+</div>
+
+<header class="top">
+  <div class="brand"><b>Servi Halova<span class="badge" data-t="concept"></span></b><span data-t="sub"></span></div>
+  <div class="tr">
+    <button class="pill snd" id="sndBtn" aria-label="Звук" title="Звук"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="x" d="m16 9 6 6m0-6-6 6"/></svg></button><button class="pill tour" id="tourBtn" data-t="tour"></button><button class="pill" id="openArtist" data-t="artistBtn"></button>
+    <div class="langs" id="langs"><button data-l="ru" class="on">RU</button><button data-l="tk">TK</button><button data-l="en">EN</button></div>
+  </div>
+</header>
+
+<nav class="strip" id="strip" aria-label="Картины"></nav>
+<div class="hint" id="hint" data-t="hint"></div>
+<div class="tip" id="tip"></div>
+<div class="cap" id="cap"><div class="ck" id="capK"></div><div class="ct" id="capT"></div><div class="cq" id="capQ"></div><button class="pill" id="capOpen" data-t="more"></button></div>
+
+<aside class="panel" id="panel" aria-live="polite">
+  <button class="close" id="pClose" aria-label="Назад в зал">✕</button>
+  <div class="scroll" id="pBody"></div>
+  <div class="actions"><button class="btn line" id="pFlip" data-t="flip"></button><button class="btn gold" id="pBuy" data-t="buy"></button></div>
+</aside>
+
+<section class="artist" id="artist" aria-hidden="true">
+  <div class="ph"><img src="img/hudozhnica.jpg" alt="Servi Halova в мастерской у холста"></div>
+  <div class="tx" id="aBody"></div>
+  <button class="pill x" id="aClose" data-t="toHall"></button>
+</section>
+
+<div class="modal" id="modal">
+  <form class="card" id="buyForm">
+    <h3 data-t="buyH"></h3>
+    <p id="buyFor"></p>
+    <label for="fName" data-t="fName"></label><input id="fName" required autocomplete="name">
+    <label for="fContact" data-t="fContact"></label><input id="fContact" required placeholder="+993 … / @instagram">
+    <label for="fMsg" data-t="fMsg"></label><textarea id="fMsg"></textarea>
+    <div class="row"><button type="button" class="btn line" id="mClose" data-t="cancel"></button><button class="btn gold" data-t="send"></button></div>
+    <div class="ok" id="ok"></div>
+  </form>
+</div>
+
+<script type="module">
+import { WORKS, ARTIST } from "./js/works.js";
+import { createZal } from "./js/kino.js?v=43";
+import { createZvuk } from "./js/zvuk.js?v=42";
+const zvuk = createZvuk(document.getElementById("sndBtn"));
+
+const T = {
+  ru: { tour: "Экскурсия", tourStop: "Стоп", more: "История картины", tourK: "Экскурсия · {i} из {n}", introK: "картины маслом · Ашхабад", introP: "Туркменка инопланетного происхождения. Пишет свои мысли на холсте — и показывает.", enter: "Войти в зал", loading: "Зал готовится…", concept: "Концепт", sub: "галерея · Ашхабад", artistBtn: "Художница", hint: "Крути колесо, листай или тяни — камера летит к следующей картине · Картины оживают, если подождать", flip: "Картина крупно", spin: "Повернуть гребень", buy: "Купить картину", toHall: "← В зал", kicker: "Картина", tech: "Техника", size: "Размер", when: "Когда", price: "Цена", priceV: "по запросу у художницы", status: "Статус", forSale: "в продаже", ask: "уточнить у художницы", storyH: "История картины", seenH: "Что на холсте", byArtist: "Со слов художницы — из её поста.", bySeen: "Описание по фото картины. Историю картины добавит художница.", approx: "пропорции — по фото", buyH: "Купить картину", fName: "Ваше имя", fContact: "Телефон или Instagram", fMsg: "Сообщение (необязательно)", cancel: "Отмена", send: "Отправить художнице", okMsg: "Текст скопирован. Открываем Instagram художницы — вставьте сообщение в чат.", buyFor: "Заявка на «{t}». Цену и доставку художница сообщит лично.", combK: "Артефакт · 3D", combT: "Şirmaýy darak", combN: "3D-образ гребня по картине художницы", combP: ["Это не музейный оригинал, а объёмный образ гребня с картины «Şirmaýy darak»: металлическая оправа, красный камень, зернь и пять длинных зубьев.", "Покрутите его пальцем — так художница видела гребень, когда переосмысляла старинную вещь из слоновой кости в металл."], artistK: "Художница", facts: "Коротко", words: "Её словами", src: "Факты и цитаты — из её Instagram @tinakellas_halova и Telegram-канала «Халва в холсте». Концепт сайта, до публикации нужно согласие художницы.", artLabel: "Картина" },
+  tk: { tour: "Gezelenç", tourStop: "Dur", more: "Suratyň taryhy", tourK: "Gezelenç · {i} / {n}", introK: "ýag boýag suratlary · Aşgabat", introP: "Gelip çykyşy başga planetadan bolan türkmen gyzy. Pikirlerini kenebe ýazýar — we görkezýär.", enter: "Zala gir", loading: "Zal taýýarlanýar…", concept: "Konsept", sub: "galereýa · Aşgabat", artistBtn: "Suratkeş", hint: "Tigirjigi aýla ýa-da sürüşdir — kamera indiki surata uçýar · Garaşsaň, suratlar janlanýar", flip: "Suraty ýakyndan gör", spin: "Daragy aýla", buy: "Suraty satyn al", toHall: "← Zala", kicker: "Surat", tech: "Usul", size: "Ölçegi", when: "Haçan", price: "Bahasy", priceV: "suratkeşden soraň", status: "Ýagdaýy", forSale: "satuwda", ask: "suratkeşden anyklamaly", storyH: "Suratyň taryhy", seenH: "Kenepde näme bar", byArtist: "Suratkeşiň öz sözleri — onuň ýazgysyndan.", bySeen: "Suratyň fotosy boýunça düşündiriş. Taryhyny suratkeş goşar.", approx: "gatnaşyk — fotodan", buyH: "Suraty satyn al", fName: "Adyňyz", fContact: "Telefon ýa-da Instagram", fMsg: "Hat (hökman däl)", cancel: "Ýatyr", send: "Suratkeşe ugrat", okMsg: "Tekst göçürildi. Suratkeşiň Instagramy açylýar — haty çata goýuň.", buyFor: "«{t}» üçin ýüzlenme. Bahasyny we eltip bermegi suratkeş özi aýdar.", combK: "Artefakt · 3D", combT: "Şirmaýy darak", combN: "Suratkeşiň suraty boýunça daragyň 3D keşbi", combP: ["Bu muzeý asyl nusgasy däl, «Şirmaýy darak» suratyndaky daragyň göwrümli keşbi: metal gaşy, gyzyl daş, däne bezegi we bäş uzyn dişi.", "Barmagyňyz bilen aýlaň — suratkeş pil süňkünden gadymy zady metala öwrende daragy şeýle görüpdir."], artistK: "Suratkeş", facts: "Gysgaça", words: "Öz sözleri", src: "Faktlar we sitatalar — onuň Instagramyndan @tinakellas_halova we «Halwa kenepde» Telegram-kanalyndan. Saýtyň konsepti, çap etmezden öň suratkeşiň razylygy gerek.", artLabel: "Surat" },
+  en: { tour: "Guided tour", tourStop: "Stop", more: "The story", tourK: "Tour · {i} of {n}", introK: "oil paintings · Ashgabat", introP: "A Turkmen of alien origin. She writes her thoughts on canvas — and shows them.", enter: "Enter the hall", loading: "Preparing the hall…", concept: "Concept", sub: "gallery · Ashgabat", artistBtn: "The artist", hint: "Scroll, swipe or drag — the camera flies to the next painting · Wait, and the paintings come alive", flip: "Close-up", spin: "Spin the comb", buy: "Buy this painting", toHall: "← Back to hall", kicker: "Painting", tech: "Medium", size: "Size", when: "When", price: "Price", priceV: "on request from the artist", status: "Status", forSale: "for sale", ask: "to confirm with the artist", storyH: "The painting’s story", seenH: "On the canvas", byArtist: "In the artist’s own words, from her post.", bySeen: "Described from a photo of the painting. The artist will add its story.", approx: "proportions from photo", buyH: "Buy this painting", fName: "Your name", fContact: "Phone or Instagram", fMsg: "Message (optional)", cancel: "Cancel", send: "Send to the artist", okMsg: "Text copied. Opening the artist’s Instagram — paste the message into the chat.", buyFor: "Request for “{t}”. The artist will tell you the price and delivery personally.", combK: "Artefact · 3D", combT: "Şirmaýy darak", combN: "a 3D take on the comb from the artist’s painting", combP: ["Not a museum original but a 3D version of the comb from the painting “Şirmaýy darak”: a metal setting, a red stone, granulation and five long teeth.", "Spin it with your finger — this is how the artist saw the comb when she reimagined the old ivory object in metal."], artistK: "The artist", facts: "In short", words: "In her words", src: "Facts and quotes from her Instagram @tinakellas_halova and the Telegram channel “Halva in canvas”. Site concept — the artist’s consent is needed before publishing.", artLabel: "Painting" },
+};
+let L = localStorage.getItem("servi-lang") || "ru";
+const $ = s => document.querySelector(s);
+const t = k => T[L][k];
+const loc = v => v == null ? null : typeof v === "string" ? v : v[L];
+let current = null, isComb = false, tourW = null;
+
+const zal = createZal($("#c"), WORKS, {
+  progress: p => $("#bar").style.width = Math.round(p * 100) + "%",
+  loaded: () => { $("#enter").classList.add("ready"); },
+  fly: sec => zvuk.fly(sec),
+  arrive: id => { if (id !== "intro") zvuk.arrive(); },
+  focus: (w, comb) => { current = w; isComb = !!comb; if (w || comb) openPanel(); else closePanel(true); markStrip(); },
+  tour: (w, i, n) => { document.body.classList.toggle("touring", !!w); $("#tourBtn").classList.toggle("on", !!w); $("#tourBtn").textContent = w ? t("tourStop") : t("tour");
+    if (!w) { $("#cap").classList.remove("on"); return; } tourW = w; $("#capK").textContent = t("tourK").replace("{i}", i + 1).replace("{n}", n); $("#capT").textContent = loc(w.title); $("#capQ").textContent = loc(w.quote) || ""; $("#cap").classList.remove("on"); requestAnimationFrame(() => setTimeout(() => $("#cap").classList.add("on"), 1800)); },
+  artist: () => openArtistPage(),
+  stop: (w, i, n) => { if (document.body.classList.contains("touring")) return; if (!w) { $("#cap").classList.remove("on"); return; } tourW = w; $("#capK").textContent = (i + 1) + " / " + n; $("#capT").textContent = loc(w.title); $("#capQ").textContent = loc(w.quote) || ""; $("#cap").classList.remove("on"); $("#hint").style.opacity = 0; requestAnimationFrame(() => setTimeout(() => $("#cap").classList.add("on"), 250)); },
+  hover: h => { const tip = $("#tip"); if (h && h !== "comb") { tip.textContent = loc(h.title); tip.style.opacity = 1; } else if (h === "comb") { tip.textContent = "Şirmaýy darak · 3D"; tip.style.opacity = 1; } else if (h === "artist") { tip.textContent = "Servi Halova"; tip.style.opacity = 1; } else tip.style.opacity = 0; },
+});
+addEventListener("pointermove", e => { const tip = $("#tip"); tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px"; });
+
+// полоска зала
+const strip = $("#strip");
+WORKS.forEach(w => { const b = document.createElement("button"); b.dataset.id = w.id; b.innerHTML = `<img src="${w.img}" alt="">`; b.onclick = () => zal.focusId(w.id); strip.append(b); });
+const cb = document.createElement("button"); cb.className = "comb"; cb.dataset.id = "comb"; cb.textContent = "3D"; cb.onclick = () => zal.focusId("comb"); strip.append(cb);
+function markStrip() { strip.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.id === (isComb ? "comb" : current?.id))); }
+
+function openPanel() {
+  const mob = innerWidth <= 760;
+  zal.setOffset(mob ? { right: 0, bottom: innerHeight * 0.56 } : { right: 440, bottom: 0 });
+  $("#hint").style.opacity = 0;
+  renderPanel(); $("#panel").classList.add("open"); document.body.classList.add("focused"); $("#panel .scroll").scrollTop = 0;
+  $("#pBuy").style.display = isComb ? "none" : ""; $("#pFlip").textContent = isComb ? t("spin") : t("flip");
+}
+function closePanel(fromScene) {
+  $("#panel").classList.remove("open"); document.body.classList.remove("focused"); zal.setOffset({ right: 0, bottom: 0 });
+  if (!fromScene) zal.back();
+  current = null; isComb = false; markStrip();
+}
+function renderPanel() {
+  const b = $("#pBody");
+  if (isComb) {
+    b.innerHTML = `<div class="kicker">${t("combK")}</div><h2>${t("combT")}</h2><div class="note">${t("combN")}</div><div class="story">${t("combP").map(p => `<p>${p}</p>`).join("")}</div><p class="whose">${t("byArtist").replace(/.*/, "")}</p>`;
+    return;
+  }
+  const w = current; if (!w) return;
+  const size = loc(w.size) + (w.approx ? ` <small class="note">(${t("approx")})</small>` : "");
+  b.innerHTML = `
+    <div class="kicker">${t("kicker")} · Servi Halova</div>
+    <h2>${loc(w.title)}</h2>
+    ${w.titleNote ? `<div class="note">${loc(w.titleNote)}</div>` : ""}
+    <div class="meta">
+      <div><span>${t("tech")}</span><span>${loc(w.tech)}</span></div>
+      <div><span>${t("size")}</span><span>${size}</span></div>
+      <div><span>${t("when")}</span><span>${loc(w.when)}</span></div>
+      <div><span>${t("price")}</span><span>${t("priceV")}</span></div>
+      ${w.forSale ? `<div><span>${t("status")}</span><span>${t("forSale")}</span></div>` : ""}
+    </div>
+    ${w.quote ? `<div class="quote">${loc(w.quote)}</div>` : ""}
+    <div class="story"><h3>${w.whose === "artist" ? t("storyH") : t("seenH")}</h3>${loc(w.story).map(p => `<p>${p}</p>`).join("")}
+    <div class="whose">${w.whose === "artist" ? t("byArtist") : t("bySeen")}</div></div>`;
+}
+$("#pClose").onclick = () => closePanel();
+$("#tourBtn").onclick = () => zal.touring ? zal.stopTour() : zal.startTour();
+$("#capOpen").onclick = () => { const w = tourW; zal.stopTour(); if (w) zal.focusId(w.id); };
+$("#pFlip").onclick = () => zal.flip();
+addEventListener("keydown", e => { if (e.key === "Escape") { if ($("#modal").classList.contains("open")) $("#modal").classList.remove("open"); else if ($("#artist").classList.contains("open")) closeArtist(); else if (current || isComb) closePanel(); } });
+
+// художница
+function renderArtist() {
+  const a = ARTIST;
+  $("#aBody").innerHTML = `<div class="kicker" style="color:var(--gold)">${t("artistK")} · ${loc(a.city)}</div><h2>${a.name}</h2><div class="motto">${loc(a.motto)}</div>
+  <div class="kicker" style="color:var(--gold);margin-bottom:6px">${t("facts")}</div><ul>${loc(a.facts).map(f => `<li>${f}</li>`).join("")}</ul>
+  <div class="kicker" style="color:var(--gold);margin-bottom:14px">${t("words")}</div>${loc(a.quotes).map(q => `<blockquote>${q}</blockquote>`).join("")}
+  <div class="src">${t("src")}</div>`;
+}
+function openArtistPage() { renderArtist(); $("#artist").classList.add("open"); $("#artist").setAttribute("aria-hidden", "false"); }
+$("#openArtist").onclick = () => { renderArtist(); $("#artist").classList.add("open"); $("#artist").setAttribute("aria-hidden", "false"); };
+function closeArtist() { $("#artist").classList.remove("open"); $("#artist").setAttribute("aria-hidden", "true"); }
+$("#aClose").onclick = closeArtist;
+$("#artist").addEventListener("pointermove", e => { const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5; $("#artist .ph img").style.transform = `scale(1.08) rotateY(${x * 10}deg) rotateX(${-y * 8}deg) translate(${-x * 14}px,${-y * 10}px)`; });
+
+// покупка: без сервера — готовим сообщение и открываем Instagram художницы
+$("#pBuy").onclick = () => { if (!current) return; $("#buyFor").textContent = t("buyFor").replace("{t}", loc(current.title)); $("#ok").style.display = "none"; $("#modal").classList.add("open"); };
+$("#mClose").onclick = () => $("#modal").classList.remove("open");
+$("#buyForm").onsubmit = async e => {
+  e.preventDefault();
+  const msg = `${loc(current.title)} — ${t("buyH")}\n${$("#fName").value}, ${$("#fContact").value}\n${$("#fMsg").value}`.trim();
+  try { await navigator.clipboard.writeText(msg); } catch {}
+  $("#ok").textContent = t("okMsg"); $("#ok").style.display = "block";
+  setTimeout(() => open("https://ig.me/m/" + ARTIST.insta, "_blank", "noopener"), 900);
+};
+
+// язык
+function setLang(l) {
+  L = l; localStorage.setItem("servi-lang", l); document.documentElement.lang = l === "tk" ? "tk" : l;
+  document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
+  document.querySelectorAll("#langs button").forEach(b => b.classList.toggle("on", b.dataset.l === l));
+  if (!$("#enter").classList.contains("ready") && !document.querySelector(".intro.gone")) $("#enter").textContent = t("enter");
+  zal.setLang(l);
+  if (current || isComb) renderPanel();
+  if ($("#artist").classList.contains("open")) renderArtist();
+}
+document.querySelectorAll("#langs button").forEach(b => b.onclick = () => setLang(b.dataset.l));
+document.fonts.ready.then(() => setLang(L));
+setLang(L);
+
+$("#enter").onclick = () => { zvuk.start(); $("#intro").classList.add("gone"); zal.intro(); setTimeout(() => $("#hint").style.opacity = 0.9, 2600); };
+$("#hint").style.opacity = 0;
+window.__zal = zal;
+if (/[?&]enter/.test(location.search)) { const go = () => $("#enter").classList.contains("ready") ? $("#enter").click() : setTimeout(go, 200); go(); }
+</script>
+</body>
+</html>
