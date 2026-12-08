@@ -7,7 +7,12 @@ import * as THREE from "three";
 import { RoomEnvironment } from "../lib/environments/RoomEnvironment.js";
 import { GLTFLoader } from "../lib/loaders/GLTFLoader.js";
 
-const FPS = 30, FW = 1920, FH = 1080;
+const FPS = 30;
+// телефон стоя: своё лёгкое видео — середина кадра 608×1080 (то, что и так видно), 540×960
+const TEL = innerHeight > innerWidth && innerWidth < 820;
+const CROP = TEL ? { w: 608, x0: 656 } : { w: 1920, x0: 0 };
+const FW = CROP.w, FH = 1080;
+const qx = x => (x * 1920 - CROP.x0) / CROP.w;   // доля кадра 1920 → доля видео
 
 // что оживает в каждой картине (координаты — доли картины, y сверху вниз)
 const ZHIVO = {
@@ -78,34 +83,38 @@ export function createZal(canvas, works, hooks) {
   const kClean = kadr.querySelector(".clean");
 
   let stops = [], here = 0, goal = 0, busy = false, entered = false, tourOn = false, tourTimer = 0, focus = null, off = { right: 0, bottom: 0 };
-  let RD = 0;                                   // длина обратного видео: время назад = RD - время вперёд
+  let RD = 0, revReady = false; const revWait = [];                                   // длина обратного видео: время назад = RD - время вперёд
   const T = f => (f - 1) / FPS;
   const workOf = s => works.find(w => w.id === s?.id);
   const showRev = on => rev.classList.toggle("on", on);
 
   // ---------- рендер: гребень и живые картины ----------
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
-  const DPR = Math.min(devicePixelRatio, 1.5);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !TEL, alpha: true, powerPreference: "high-performance" });
+  const DPR = Math.min(devicePixelRatio, TEL ? 1.25 : 1.5);
   renderer.setPixelRatio(DPR); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.setClearColor(0x000000, 0);
   renderer.autoClear = false;
   const scene = new THREE.Scene();
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.5;
   const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 10); cam.position.set(0, 0, 1.2);
   const spin = new THREE.Group(); scene.add(spin);
-  new GLTFLoader().load("models/greben.glb", g => {
+  let combReady = false;
+  function ensureComb() {   // модель и отражения гребня — только когда до него дошли (на телефоне это много памяти)
+    if (combReady) return; combReady = true;
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.5;
+    new GLTFLoader().load("models/greben.glb", g => {
     const m = g.scene; const box = new THREE.Box3().setFromObject(m); const s = 0.36 / Math.max(...box.getSize(new THREE.Vector3()).toArray());
     m.scale.setScalar(s); m.position.sub(box.getCenter(new THREE.Vector3()).multiplyScalar(s));
     m.traverse(o => { if (!o.isMesh) return; if (o.material.metalness > 0.5) o.material.envMapIntensity = 2.2;
       else o.material = new THREE.MeshPhysicalMaterial({ color: 0xd0123a, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0x3a0010, envMapIntensity: 1.6 }); });
     spin.add(m);
-  });
+    });
+  }
   const sl = new THREE.SpotLight(0xcfe0ff, 6, 5, 0.5, 0.6, 1); sl.position.set(0.3, 1.6, 0.6); scene.add(sl);
   const pl = new THREE.PointLight(0xffb070, 1.2, 3); pl.position.set(-0.6, -0.2, 0.7); scene.add(pl);
   let combOn = 0, combTo = 0; const rot = { x: 0, y: 0 };
 
   // живая картина: четырёхугольник картины, внутри — тот же кадр видео с эффектами
-  const vtex = new THREE.VideoTexture(fwd); vtex.colorSpace = THREE.NoColorSpace; vtex.minFilter = vtex.magFilter = THREE.LinearFilter;
+  const vtex = new THREE.VideoTexture(fwd); vtex.generateMipmaps = false; vtex.colorSpace = THREE.NoColorSpace; vtex.minFilter = vtex.magFilter = THREE.LinearFilter;
   const U = { uV: { value: vtex }, uFrame: { value: new THREE.Vector4() }, uRes: { value: new THREE.Vector2() }, uDpr: { value: DPR }, uT: { value: 0 }, uAmt: { value: 0 },
     uAsp: { value: 1 }, uBlinkEvery: { value: 4 }, uWater: { value: 0 }, uBeam: { value: 0 }, uQS: { value: new THREE.Vector2() }, uForce: { value: 0 },
     uEye: { value: new THREE.Vector4() }, uEye2: { value: new THREE.Vector4() }, uGlow: { value: new THREE.Vector4() }, uSpark: { value: new THREE.Vector4() }, uGlowC: { value: new THREE.Vector3() } };
@@ -125,10 +134,10 @@ export function createZal(canvas, works, hooks) {
   function placeLive() {
     if (!live) return;
     const r = frameRect(), W = innerWidth, H = innerHeight, q = live.quad, pos = lgeo.attributes.position;
-    q.forEach(([x, y], i) => pos.setXYZ(i, (r.l + x * r.w) / W * 2 - 1, 1 - (r.t + y * r.h) / H * 2, 0));
+    q.forEach(([x, y], i) => pos.setXYZ(i, (r.l + qx(x) * r.w) / W * 2 - 1, 1 - (r.t + y * r.h) / H * 2, 0));
     pos.needsUpdate = true;
     U.uFrame.value.set(r.l, r.t, r.w, r.h); U.uRes.value.set(W, H);
-    const qw = q[1][0] - q[0][0], qh = q[3][1] - q[0][1];
+    const qw = qx(q[1][0]) - qx(q[0][0]), qh = q[3][1] - q[0][1];
     U.uQS.value.set(qw, qh); U.uAsp.value = (qw * FW) / (qh * FH);
   }
   function startLive(s) {
@@ -153,9 +162,10 @@ export function createZal(canvas, works, hooks) {
       fly = { dir: 1, end: tgt, tgt, done }; showRev(false);
       fwd.playbackRate = speed; fwd.play().catch(() => {});
     } else {
-      fly = { dir: -1, end: RD - tgt, tgt, done, wait: true };
-      rev.playbackRate = speed; rev.currentTime = RD - cur;
-      rev.addEventListener("seeked", () => { if (fly?.dir < 0) { fly.wait = false; showRev(true); rev.play().catch(() => {}); } }, { once: true });
+      const f = fly = { dir: -1, end: RD - tgt, tgt, done, wait: true };
+      const go = () => { if (fly !== f) return; rev.playbackRate = speed; rev.currentTime = RD - cur;
+        rev.addEventListener("seeked", () => { if (fly === f) { f.wait = false; showRev(true); rev.play().catch(() => {}); } }, { once: true }); };
+      revReady ? go() : revWait.push(go);
     }
   }
   function land() {
@@ -169,7 +179,7 @@ export function createZal(canvas, works, hooks) {
     hooks.arrive?.(s.id);
     if (w) { hooks.stop?.(w, works.indexOf(w), works.length); startLive(s); }
     else hooks.stop?.(null);
-    if (s.id === "comb" && !tourOn) { focus = { kind: "comb" }; combTo = 1; hooks.focus?.(null, true); }
+    if (s.id === "comb" && !tourOn) { ensureComb(); focus = { kind: "comb" }; combTo = 1; hooks.focus?.(null, true); }
   }
   function goStop(i, speed = 1) {
     if (!stops.length) return;
@@ -238,18 +248,31 @@ export function createZal(canvas, works, hooks) {
   let dirty = true;
   addEventListener("resize", resize); resize();
 
-  // ---------- загрузка: видео идёт потоком, старт сразу ----------
+  // ---------- загрузка ----------
+  // телефон: лёгкое видео целиком в память (1,7 МБ) — потом ни одной подгрузки и подвисания;
+  // ПК: видео идёт потоком, старт сразу. Обратное видео грузится следом, в фоне.
+  async function blob(url, onp) {
+    const r = await fetch(url); const total = +r.headers.get("content-length") || 0;
+    const rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; if (total) onp?.(got / total); }
+    return URL.createObjectURL(new Blob(parts, { type: "video/mp4" }));
+  }
   (async () => {
     stops = (await (await fetch("kino/stops.json")).json()).stops;
-    const small = innerWidth < 820 || innerHeight < 500;
-    fwd.src = small ? "kino/kino-720.mp4" : "kino/kino.mp4";
-    const prog = () => { if (fwd.duration && fwd.buffered.length) hooks.progress?.(fwd.buffered.end(fwd.buffered.length - 1) / fwd.duration); };
-    fwd.addEventListener("progress", prog);
-    await new Promise(res => fwd.addEventListener("canplay", res, { once: true }));
+    const small = !TEL && (innerWidth < 820 || innerHeight < 500);
+    const name = TEL ? "tel" : small ? "720" : "";
+    const url = n => `kino/${n}${name ? "-" + name : ""}.mp4`;
+    if (TEL) fwd.src = await blob(url("kino"), p => hooks.progress?.(p));
+    else {
+      fwd.src = url("kino");
+      fwd.addEventListener("progress", () => { if (fwd.duration && fwd.buffered.length) hooks.progress?.(fwd.buffered.end(fwd.buffered.length - 1) / fwd.duration); });
+    }
+    await new Promise(res => fwd.readyState >= 3 ? res() : fwd.addEventListener("canplay", res, { once: true }));
     fwd.currentTime = 0; hooks.loaded?.();
-    rev.src = small ? "kino/kino-rev-720.mp4" : "kino/kino-rev.mp4";
-    rev.addEventListener("loadedmetadata", () => { RD = rev.duration - 1 / FPS - 1 / FPS; }, { once: true });
-    // RD = (кадров − 1) / FPS; у обратного файла в конце один лишний кадр
+    rev.src = TEL ? await blob(url("kino-rev")) : url("kino-rev");
+    await new Promise(res => rev.readyState >= 2 ? res() : rev.addEventListener("loadeddata", res, { once: true }));
+    RD = rev.duration - 2 / FPS;   // = (кадров − 1) / FPS; у обратного файла в конце один лишний кадр
+    revReady = true; revWait.splice(0).forEach(f => f());
   })();
 
   // проверка «долетели?» — и из кадра анимации, и из кадра самого видео (точно, даже если вкладка в фоне)
@@ -278,7 +301,7 @@ export function createZal(canvas, works, hooks) {
     const zt = live && still ? 1 : 0; zk += (zt - zk) * (zt ? 0.008 : 0.14);
     if (Math.abs(tx - lk.x) + Math.abs(ty - lk.y) > 0.0005 || Math.abs(zt - zk) > 0.0005) {
       lk.x += (tx - lk.x) * 0.06; lk.y += (ty - lk.y) * 0.06;
-      if (live) { const r = frameRect(), q = live.quad; zo = `${r.l + (q[0][0] + q[1][0]) / 2 * r.w}px ${r.t + (q[0][1] + q[3][1]) / 2 * r.h}px`; }
+      if (live) { const r = frameRect(), q = live.quad; zo = `${r.l + (qx(q[0][0]) + qx(q[1][0])) / 2 * r.w}px ${r.t + (q[0][1] + q[3][1]) / 2 * r.h}px`; }
       const tr = `translate3d(${-lk.x * 18}px,${-lk.y * 12}px,0) scale(${(1.025 + 0.32 * ease(Math.min(1, zk))).toFixed(4)})`;
       for (const el of [fwd, rev, canvas]) { el.style.transformOrigin = zo; el.style.transform = tr; }
     }
